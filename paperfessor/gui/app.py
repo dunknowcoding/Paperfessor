@@ -397,7 +397,8 @@ class _PaperfessorWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(f"Paperfessor {__version__}")
-        self.resize(1320, 840)
+        area = self.screen().availableGeometry()
+        self.resize(min(1320, area.width() - 32), min(840, area.height() - 64))
         s = load_settings()
         self._settings = s
         self.setStyleSheet(stylesheet(palette_for(s.theme.value if hasattr(s.theme, "value") else str(s.theme)), s.font_size))
@@ -415,7 +416,7 @@ class _PaperfessorWindow(QMainWindow):
         self._tab_indices: dict[str, int] = {}
         for key, widget, label in (
             ("direction", self.direction_tab, t("tabs.direction")),
-            ("paper", self.paper_tab, "Paper"),
+            ("paper", self.paper_tab, t("tabs.paper")),
             ("tokens", self.tokens_tab, t("tabs.tokens")),
             ("progress", self.progress_tab, t("tabs.progress")),
             ("console", self.console_tab, t("tabs.console")),
