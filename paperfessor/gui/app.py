@@ -11,6 +11,7 @@ is small enough to live in one place. Add more tabs here as needed.
 
 from __future__ import annotations
 
+from contextlib import closing
 import logging
 import sys
 from datetime import datetime
@@ -26,7 +27,7 @@ from PyQt6.QtWidgets import (
 )
 
 from paperfessor._meta import __version__
-from paperfessor.config import Settings, Theme, load_settings
+from paperfessor.config import Depth, Settings, Theme, load_settings
 from paperfessor.gui.theme import palette_for, stylesheet
 from paperfessor.i18n import t
 
@@ -68,7 +69,8 @@ class _DirectionTab(_Tab):
         self._start = QPushButton("Generate")
         layout.addWidget(self._start)
         layout.addStretch(1)
-        self.on_start: Any = None
+        self._feedback = QLabel()
+        layout.insertWidget(layout.count() - 1, self._feedback)
 
     def get_direction(self) -> str:
         return self._direction.text().strip()
@@ -177,7 +179,8 @@ class _SettingsTab(_Tab):
         layout.addWidget(coord_box)
 
         layout.addStretch(1)
-        self.on_apply: Any = None
+        self._apply_button = QPushButton("Apply to this session")
+        layout.insertWidget(layout.count() - 1, self._apply_button)
 
     def apply(self) -> Settings:
         from paperfessor.config import ProviderName
@@ -344,33 +347,45 @@ class _PaperTab(_Tab):
         pdf = body / "paper.pdf"
         md = body / "paper.md"
         self._clear()
+        failed_pdf = False
         if pdf.is_file():
             self._path_label.setText(str(pdf))
             try:
                 import pypdfium2 as pdfium
-                doc = pdfium.PdfDocument(str(pdf))
-                for i in range(len(doc)):
-                    pil = doc[i].render(scale=1.5).to_pil()
-                    img = QImage(
-                        pil.tobytes("raw", "RGB"), pil.width, pil.height,
-                        pil.width * 3, QImage.Format.Format_RGB888,
-                    )
-                    page_label = QLabel()
-                    page_label.setPixmap(QPixmap.fromImage(img))
-                    page_label.setStyleSheet(
-                        "background: white; border: 1px solid #888; margin: 6px;"
-                    )
-                    self._pages_layout.addWidget(page_label)
-                doc.close()
+                with closing(pdfium.PdfDocument(str(pdf))) as doc:
+                    if not len(doc):
+                        raise ValueError("Empty PDF")
+                    for i in range(len(doc)):
+                        pil = doc[i].render(scale=1.5).to_pil()
+                        img = QImage(
+                            pil.tobytes("raw", "RGB"), pil.width, pil.height,
+                            pil.width * 3, QImage.Format.Format_RGB888,
+                        )
+                        page_label = QLabel()
+                        page_label.setPixmap(QPixmap.fromImage(img))
+                        page_label.setStyleSheet(
+                            "background: white; border: 1px solid #888; margin: 6px;"
+                        )
+                        self._pages_layout.addWidget(page_label)
                 return
             except Exception as exc:  # noqa: BLE001
+                self._clear()
+                failed_pdf = True
                 logger.warning("PDF render failed: %s", exc)
         if md.is_file():
-            self._path_label.setText(str(md))
+            self._path_label.setText("PDF unavailable. Showing paper.md" if failed_pdf else str(md))
             viewer = QPlainTextEdit()
             viewer.setReadOnly(True)
-            viewer.setPlainText(md.read_text(encoding="utf-8"))
+            try:
+                viewer.setPlainText(md.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError) as exc:
+                self._path_label.setText("Cannot read paper.md. Check the file and reload.")
+                logger.warning("Markdown preview failed: %s", exc)
+                viewer.deleteLater()
+                return
             self._pages_layout.addWidget(viewer)
+        elif failed_pdf:
+            self._path_label.setText("Cannot open paper.pdf. Check the file and reload.")
         else:
             self._path_label.setText("(no paper yet — run a direction first)")
 
@@ -422,10 +437,19 @@ class _PaperfessorWindow(QMainWindow):
             ("console", self.console_tab, t("tabs.console")),
             ("settings", self.settings_tab, t("tabs.settings")),
         ):
+            # A hidden tab's minimum height also constrains the main window.
+            if key in ("tokens", "settings"):
+                scroll = QScrollArea()
+                scroll.setWidgetResizable(True)
+                scroll.setWidget(widget)
+                widget = scroll
             self._tab_indices[key] = self.tabs.addTab(widget, label)
 
-        self.direction_tab.on_start = self._on_start
-        self.settings_tab.on_apply = self._on_settings_applied
+        self.direction_tab._depth.setCurrentIndex(self.direction_tab._depth.findData(s.depth.value))
+        self.direction_tab._start.clicked.connect(self._on_start)
+        self.settings_tab._apply_button.clicked.connect(
+            lambda: self._on_settings_applied(self.settings_tab.apply())
+        )
 
         # Cross-thread handoff: the pipeline runs in a worker thread
         # and posts (kind, payload) events here; the 500ms timer
@@ -465,17 +489,25 @@ class _PaperfessorWindow(QMainWindow):
             if kind == "log":
                 self.progress_tab.log(payload)
                 self.console_tab.log(payload)
-            elif kind == "done":
+            elif kind in ("done", "error"):
+                self.direction_tab._start.setEnabled(True)
+                self.settings_tab._apply_button.setEnabled(True)
                 self.progress_tab.log(payload)
                 self.console_tab.log(payload)
-                self.paper_tab.reload()
-                self.tabs.setCurrentIndex(self._tab_indices["paper"])
+                if kind == "done":
+                    self.paper_tab.reload()
+                    self.tabs.setCurrentIndex(self._tab_indices["paper"])
+                else:
+                    self.tabs.setCurrentIndex(self._tab_indices["progress"])
                 self._run_thread = None
 
     def _on_start(self) -> None:
         direction = self.direction_tab.get_direction()
         if not direction:
+            self.direction_tab._feedback.setText("Enter a research direction first.")
+            self.direction_tab._direction.setFocus()
             return
+        self.direction_tab._feedback.clear()
         if self._run_thread is not None and self._run_thread.is_alive():
             self.console_tab.log("a run is already in progress")
             return
@@ -485,7 +517,11 @@ class _PaperfessorWindow(QMainWindow):
 
         import threading
 
-        settings = self._settings
+        settings = self._settings.model_copy(
+            update={"depth": Depth(self.direction_tab.get_depth())}
+        )
+        self.direction_tab._start.setEnabled(False)
+        self.settings_tab._apply_button.setEnabled(False)
 
         def _worker() -> None:
             try:
@@ -500,7 +536,7 @@ class _PaperfessorWindow(QMainWindow):
                     f"paper: {result.paper_path or '-'}",
                 ))
             except Exception as exc:  # noqa: BLE001
-                self._events.put(("done", f"ERROR: {exc}"))
+                self._events.put(("error", f"ERROR: {exc}"))
 
         self._run_thread = threading.Thread(
             target=_worker, name="paperfessor-gui-run", daemon=True
