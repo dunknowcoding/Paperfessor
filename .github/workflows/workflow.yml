@@ -14,7 +14,7 @@ name: CI & Publish
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, fix/dec26-compat]
     tags: ["v*"]
   pull_request:
     branches: [main, master]
