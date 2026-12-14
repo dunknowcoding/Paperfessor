@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.1 (2026-12-14)
+
+- Fit desktop tabs to the available screen and allow tall settings and token
+  panels to scroll. Restore Generate and Apply to this session, pass the
+  selected depth to the worker and restore controls after an error.
+- Distinguish a missing paper from a damaged PDF and use Markdown when
+  available. Report unreadable Markdown explicitly.
+- Install the desktop with PyQt6 and the existing PDF renderer. Drop the
+  unused Qt WebEngine dependency. The optional Playwright browser extra
+  remains separate.
+- Link the source repository and changelog from the package metadata.
+
 ## 1.3.0 (2026-07-19)
 
 More cloud providers and clearer model selection.
