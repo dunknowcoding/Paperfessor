@@ -1,6 +1,7 @@
 """Verify the wheel and source archive that CI is about to upload."""
 import ast
 import os
+import re
 import tarfile
 import tomllib
 from email.parser import BytesParser
@@ -12,6 +13,20 @@ def validate(package: bytes, meta: bytes, version: str) -> None:
     info = BytesParser().parsebytes(package, headersonly=True)
     if info["Name"] != "paperfessor" or info["Version"] != version:
         raise ValueError("Distribution metadata disagrees with pyproject.toml")
+    description = info.get_payload(decode=True).decode("utf-8")
+    links = set(re.findall(r'\]\(([^)]+)\)', description))
+    images = set(re.findall(r'<img\s+src="([^"]+)"', description))
+    files = {"LICENSE", "pyproject.toml", ".env.example"}
+    files.update(p.as_posix() for p in Path("docs").glob("*/README.md") if p.parent.name != "en")
+    files.add("docs/zh-CN/README.md")
+    repo = "https://github.com/dunknowcoding/Paperfessor/blob/main/"
+    raw = "https://raw.githubusercontent.com/dunknowcoding/Paperfessor/main/"
+    assets = {"assets/Prof_Meerk.png", "assets/Meerk_studio.png", "docs/assets/cli.svg",
+              "docs/assets/gui.png"}
+    missing = ({repo + f for f in files} | {"#installation", "#responsible-use-and-disclaimer"}) - links
+    missing.update({raw + f for f in assets} - images)
+    if missing:
+        raise ValueError(f"Missing public description links or anchors: {sorted(missing)}")
     values = [
         ast.literal_eval(node.value)
         for node in ast.parse(meta).body

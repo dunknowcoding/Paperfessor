@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2 (2026-12-20)
+
+- Fix links to translations, project files and images on the PyPI description.
+- Show model recommendations and one-run options in `models pick`. The picker
+  leaves settings and `.env` unchanged.
+
 ## 1.3.1 (2026-12-14)
 
 - Fit desktop tabs to the available screen and allow tall settings and token

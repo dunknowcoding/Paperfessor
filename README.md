@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/Prof_Meerk.png" width="150" alt="Prof. Meerk — the Paperfessor mascot"/>
+<img src="https://raw.githubusercontent.com/dunknowcoding/Paperfessor/main/assets/Prof_Meerk.png" width="150" alt="Prof. Meerk — the Paperfessor mascot"/>
 
 # Paperfessor
 
@@ -10,14 +10,14 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/paperfessor.svg?color=2E5E4E)](https://pypi.org/project/paperfessor/)
 [![CI](https://github.com/dunknowcoding/Paperfessor/actions/workflows/workflow.yml/badge.svg)](https://github.com/dunknowcoding/Paperfessor/actions/workflows/workflow.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-2E5E4E.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-33475B.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2E5E4E.svg)](https://github.com/dunknowcoding/Paperfessor/blob/main/LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-33475B.svg)](https://github.com/dunknowcoding/Paperfessor/blob/main/pyproject.toml)
 [![Platforms](https://img.shields.io/badge/OS-Windows%20%7C%20macOS%20%7C%20Linux-33475B.svg)](#installation)
 [![Research use only](https://img.shields.io/badge/Use-Research%20only-B7412E.svg)](#responsible-use-and-disclaimer)
 
-**English** · [简体中文](docs/zh-CN/README.md) · [日本語](docs/ja/README.md) · [Español](docs/es/README.md) · [Français](docs/fr/README.md) · [Deutsch](docs/de/README.md) · [Italiano](docs/it/README.md) · [Português](docs/pt/README.md) · [Русский](docs/ru/README.md) · [한국어](docs/ko/README.md) · [العربية](docs/ar/README.md)
+**English** · [简体中文](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/zh-CN/README.md) · [日本語](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/ja/README.md) · [Español](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/es/README.md) · [Français](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/fr/README.md) · [Deutsch](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/de/README.md) · [Italiano](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/it/README.md) · [Português](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/pt/README.md) · [Русский](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/ru/README.md) · [한국어](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/ko/README.md) · [العربية](https://github.com/dunknowcoding/Paperfessor/blob/main/docs/ar/README.md)
 
-<img src="assets/Meerk_studio.png" alt="Prof. Meerk's studio: the PhD agent drafts ideas and the paper, the Master agent reviews articles, and the coder agent runs the experiments" width="92%"/>
+<img src="https://raw.githubusercontent.com/dunknowcoding/Paperfessor/main/assets/Meerk_studio.png" alt="Prof. Meerk's studio: the PhD agent drafts ideas and the paper, the Master agent reviews articles, and the coder agent runs the experiments" width="92%"/>
 
 *Inside Prof. Meerk's studio — curious minds + shared knowledge + relentless iteration = real impact.*
 
@@ -185,14 +185,14 @@ archived/<slug>/<run id>/ # permanent record of the attempt
 The CLI in action (real output from a completed run):
 
 <div align="center">
-<img src="docs/assets/cli.svg" alt="Paperfessor CLI: key management, memory stats, and a completed run producing a PDF that passes all 6 layout checks" width="92%"/>
+<img src="https://raw.githubusercontent.com/dunknowcoding/Paperfessor/main/docs/assets/cli.svg" alt="Paperfessor CLI: key management, memory stats, and a completed run producing a PDF that passes all 6 layout checks" width="92%"/>
 </div>
 
 Prefer a window? `paperfessor-gui` launches the desktop app with the same
 pipeline, live agent status, token usage, and a built-in paper preview:
 
 <div align="center">
-<img src="docs/assets/gui.png" alt="Paperfessor GUI: the Paper tab rendering the generated venue-formatted PDF" width="92%"/>
+<img src="https://raw.githubusercontent.com/dunknowcoding/Paperfessor/main/docs/assets/gui.png" alt="Paperfessor GUI: the Paper tab rendering the generated venue-formatted PDF" width="92%"/>
 </div>
 
 ## Configuration
@@ -229,8 +229,12 @@ agent's model, reasoning, and permissions.
 | `PAPERFESSOR_UG_ALLOW_INSTALLS` | `true` | UG may `pip install` packages |
 | `PAPERFESSOR_UG_ALLOW_GPU` | `true` | UG may use CUDA for heavy/speed-topic experiments |
 
-Full list in [`.env.example`](.env.example). Per-agent model picking:
-`paperfessor models pick --group phd`.
+Full list in [`.env.example`](https://github.com/dunknowcoding/Paperfessor/blob/main/.env.example).
+
+`paperfessor models pick` recommends a model without changing your settings.
+Add the printed options to `paperfessor run "your research direction"` for
+one run. Use `--group phd`, `--group ms` or `--group ug` with the picker
+to get the corresponding per-agent option instead of `--model`.
 
 ## Permissions, safety, and workspace layout
 
@@ -355,10 +359,10 @@ multi-agent scientific workflows and an assistant for early-stage drafts.
 **The authors and contributors of this repository accept no responsibility or
 liability for any misuse of this software or for any consequences arising
 from its use.** Use of Paperfessor implies acceptance of these terms and of
-the [MIT license](LICENSE)'s no-warranty clause.
+the [MIT license](https://github.com/dunknowcoding/Paperfessor/blob/main/LICENSE)'s no-warranty clause.
 
 ## License
 
-[MIT](LICENSE) — free for research and commercial use, no warranty.
+[MIT](https://github.com/dunknowcoding/Paperfessor/blob/main/LICENSE) — free for research and commercial use, no warranty.
 The Prof. Meerk mascot (`assets/Prof_Meerk.png`) is part of this
 repository's branding.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import sys
 from pathlib import Path
 from typing import Any, Optional
@@ -347,6 +348,7 @@ def models_pick(
     provider: Optional[str] = typer.Option(None, "--provider", "-p"),
     group: Optional[str] = typer.Option(None, "--group", "-g", help="phd | ms | ug"),
 ) -> None:
+    """Recommend a model and show one-run options without saving settings."""
     settings = load_settings()
     slug = (provider or settings.provider.value).lower()
     api_key = None
@@ -359,20 +361,16 @@ def models_pick(
         ec = _err_console()
         ec.print(f"[danger]x[/danger] no model could be picked for '{slug}'")
         raise typer.Exit(code=1) from None
-    if group:
-        g = group.lower()
-        field = {"phd": "phd_model", "ms": "ms_model", "ug": "ug_model"}.get(g)
-        if not field:
-            ec = _err_console()
-            ec.print(f"[danger]x[/danger] unknown group '{group}'; use phd|ms|ug")
-            raise typer.Exit(code=1) from None
-        setattr(settings, field, pick)
-        con = _console()
-        display_success(con, f"set {field} = {pick}")
-    else:
-        settings.model = pick
-        con = _console()
-        display_success(con, f"set model = {pick}")
+    g = group.lower() if group else None
+    if g and g not in ("phd", "ms", "ug"):
+        ec = _err_console()
+        ec.print(f"[danger]x[/danger] unknown group '{group}'; use phd|ms|ug")
+        raise typer.Exit(code=1) from None
+    flag = f"--{g}-model" if g else "--model"
+    options = ["--provider", slug] if provider else []
+    typer.echo(f"Recommended model for {slug} (not saved): {pick}")
+    typer.echo("For one run, add these options to paperfessor run:")
+    typer.echo(shlex.join([*options, flag, pick]))
 
 
 # ---- key ------------------------------------------------------------------
